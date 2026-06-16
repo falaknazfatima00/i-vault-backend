@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Databases
+postgres_data/
+
+# Planning & Instructions (Excluded from Repo)
+*.txt
+*.pdf
+phase-*-implementation.md
+system-design.md
+
+# OS files
+.DS_Store
+Thumbs.db

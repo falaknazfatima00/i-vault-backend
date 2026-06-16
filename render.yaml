@@ -1,0 +1,40 @@
+services:
+  # 1. The FastAPI Backend
+  - type: web
+    name: ivault-api
+    env: docker
+    dockerContext: .
+    dockerfilePath: docker/Dockerfile
+    plan: free
+    region: ohio # Change to your preferred region
+    envVars:
+      - key: PROJECT_NAME
+        value: i-Vault Backend
+      - key: MYSQL_HOST
+        fromDatabase:
+          name: ivault-db
+          property: host
+      - key: MYSQL_USER
+        fromDatabase:
+          name: ivault-db
+          property: user
+      - key: MYSQL_PASSWORD
+        fromDatabase:
+          name: ivault-db
+          property: password
+      - key: MYSQL_DATABASE
+        fromDatabase:
+          name: ivault-db
+          property: database
+      - key: SECRET_KEY
+        generateValue: true # Generates a secure random key for you
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 1440
+
+  # 2. The PostgreSQL Database
+databases:
+  - name: ivault-db
+    plan: free
+    region: ohio
