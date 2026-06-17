@@ -22,10 +22,21 @@ class Settings(BaseSettings):
     @property
     def ASYNC_DATABASE_URL(self) -> str:
         if self.DATABASE_URL:
-            # Convert postgres:// to postgresql+asyncpg:// if needed
-            url = self.DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+            url = self.DATABASE_URL
+            # Handle the postgres:// vs postgresql:// quirk
+            if url.startswith("postgres://"):
+                url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+            elif url.startswith("postgresql://"):
+                url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+            
+            # Ensure it HAS the asyncpg driver
             if "postgresql+asyncpg://" not in url:
                 url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+            # Strip any query parameters like sslmode that confuse asyncpg
+            if "?" in url:
+                url = url.split("?")[0]
+                
             return url
         return f"postgresql+asyncpg://{self.MYSQL_USER}:{self.MYSQL_PASSWORD}@{self.MYSQL_HOST}/{self.MYSQL_DATABASE}"
 
