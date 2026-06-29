@@ -8,7 +8,7 @@ if "localhost" not in settings.ASYNC_DATABASE_URL and "@db" not in settings.ASYN
     connect_args["ssl"] = True
 
 engine = create_async_engine(settings.ASYNC_DATABASE_URL, connect_args=connect_args)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession, expire_on_commit=False)
 Base = declarative_base()
 
 async def get_db():

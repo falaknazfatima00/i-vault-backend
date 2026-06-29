@@ -12,6 +12,7 @@ postgres_data/
 
 # Planning & Instructions (Excluded from Repo)
 neon_db_init.txt
+API_DOCUMENTATION.md
 *.pdf
 phase-*-implementation.md
 system-design.md
