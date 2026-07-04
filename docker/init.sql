@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS device_settings (
     alarm_melody VARCHAR(50) DEFAULT 'standard_siren',
     display_brightness INT DEFAULT 3,
     led_behavior VARCHAR(20) DEFAULT 'on_access_only',
+    display_preset VARCHAR(20) DEFAULT 'display_all',
     temp_unit VARCHAR(1) DEFAULT 'C',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

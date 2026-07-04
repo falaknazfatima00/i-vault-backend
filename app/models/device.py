@@ -53,6 +53,7 @@ class DeviceSettings(Base):
     alarm_melody = Column(String(50), default='standard_siren')
     display_brightness = Column(Integer, default=3)
     led_behavior = Column(String(20), default='on_access_only')
+    display_preset = Column(String(20), default='display_all')
     temp_unit = Column(String(1), default='C')
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
     updated_at = Column(DateTime(timezone=True), server_default=func.current_timestamp(), onupdate=func.current_timestamp())

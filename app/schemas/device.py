@@ -218,6 +218,7 @@ class DeviceSettingsResponse(BaseModel):
     alarm_melody: str
     display_brightness: int
     led_behavior: str
+    display_preset: str
     temp_unit: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -231,6 +232,7 @@ class DeviceSettingsUpdate(BaseModel):
     alarm_melody: Optional[str] = None
     display_brightness: Optional[int] = None
     led_behavior: Optional[str] = None
+    display_preset: Optional[str] = None
     temp_unit: Optional[str] = None
 
 
