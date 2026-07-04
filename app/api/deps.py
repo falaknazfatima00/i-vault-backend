@@ -139,13 +139,13 @@ async def authenticate_device(
 # ============================================================
 
 def check_permission(permission_name: str):
-    """Check that the owner has the specified permission for local device users."""
+    """Check that the user has the specified permission for the device."""
     async def permission_checker(
         device_id: str,
         db: Annotated[AsyncSession, Depends(get_db)],
         current_user: User = Depends(get_current_user),
     ) -> User:
-        # Owners always have full permission
+        # Owners/super_admins always have full permission
         if current_user.role in ("super_admin", "admin"):
             return current_user
 
@@ -168,8 +168,35 @@ def check_permission(permission_name: str):
         if user_device.is_primary_owner:
             return current_user
 
-        # For non-owners, check is always allowed for now
-        # (device_users permissions are for local PIN/fingerprint users, not backend users)
+        # For non-owners, check the device_users permissions table
+        from app.models.device import DeviceUser
+        result = await db.execute(
+            select(DeviceUser).where(
+                DeviceUser.device_id == device_id,
+                DeviceUser.user_identifier == current_user.email,
+            )
+        )
+        device_user = result.scalars().first()
+
+        if not device_user:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User profile not found on this device"
+            )
+
+        if not device_user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your access to this device has been deactivated"
+            )
+
+        # Check the specific permission
+        if not device_user.permissions.get(permission_name, False):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"You do not have permission: {permission_name}"
+            )
+
         return current_user
 
     return permission_checker

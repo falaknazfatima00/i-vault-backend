@@ -6,7 +6,7 @@ from sqlalchemy import func as sql_func
 from datetime import datetime, timezone
 
 from app.db.session import get_db
-from app.api.deps import get_current_user, require_role, _check_ownership, generate_api_key
+from app.api.deps import get_current_user, require_role, _check_ownership, generate_api_key, check_permission
 from app.models.user import User
 from app.models.device import Device, UserDevice, DeviceSettings, DeviceCommand
 from app.models.telemetry import TelemetryLog
@@ -315,7 +315,7 @@ async def get_device_history(
     *,
     device_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(check_permission("can_view_history")),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> Any:
@@ -363,7 +363,7 @@ async def get_device_alerts(
     *,
     device_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(check_permission("can_view_alerts")),
 ) -> Any:
     await _check_ownership(device_id, db, current_user)
 
@@ -451,7 +451,7 @@ async def unlock_device(
     *,
     device_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(check_permission("can_lock_unlock")),
     body: UnlockRequest,
 ) -> Any:
     user, user_device = await _check_ownership(device_id, db, current_user)
@@ -475,7 +475,7 @@ async def lock_device(
     *,
     device_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(check_permission("can_lock_unlock")),
 ) -> Any:
     user, user_device = await _check_ownership(device_id, db, current_user)
 

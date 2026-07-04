@@ -6,7 +6,7 @@ from sqlalchemy.future import select
 from app.db.session import get_db
 from app.api.deps import get_current_user, _check_ownership
 from app.models.user import User
-from app.models.device import DeviceUser
+from app.models.device import DeviceUser, UserDevice
 from app.schemas.device import LocalUserCreateRequest, LocalUserResponse, LocalUserUpdatePermissions
 
 router = APIRouter()
@@ -62,7 +62,7 @@ async def add_local_user(
             detail="This email is not registered on the app"
         )
 
-    # Check duplicate
+    # Check duplicate in device_users
     result = await db.execute(
         select(DeviceUser).where(
             DeviceUser.device_id == device_id,
@@ -79,6 +79,7 @@ async def add_local_user(
         "can_manage_settings": False,
     }
 
+    # 1. Create device_users record (for local PIN/fingerprint access + permissions)
     local_user = DeviceUser(
         device_id=device_id,
         user_identifier=user_in.user_identifier,
@@ -87,6 +88,23 @@ async def add_local_user(
         permissions=permissions,
     )
     db.add(local_user)
+
+    # 2. Create user_devices record (for backend API access)
+    # This allows the user to call GET /devices, GET /devices/{id}/status, etc.
+    existing_pairing = await db.execute(
+        select(UserDevice).where(
+            UserDevice.user_id == registered_user.id,
+            UserDevice.device_id == device_id,
+        )
+    )
+    if not existing_pairing.scalars().first():
+        user_device_record = UserDevice(
+            user_id=registered_user.id,
+            device_id=device_id,
+            is_primary_owner=False,
+        )
+        db.add(user_device_record)
+
     await db.commit()
     await db.refresh(local_user)
 
