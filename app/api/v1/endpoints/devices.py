@@ -19,6 +19,7 @@ from app.schemas.device import (
     DeviceResponse, DeviceStatusResponse,
     HistoryResponse, EventLogResponse, DeviceStatsResponse,
     CommandResponse, UnlockRequest,
+    DeviceSettingsResponse, DeviceSettingsUpdate,
 )
 
 router = APIRouter()
@@ -490,3 +491,56 @@ async def lock_device(
     await db.refresh(command)
 
     return command
+
+
+# ============================================================
+# User: Get Device Settings
+# ============================================================
+
+@router.get("/devices/{device_id}/settings", response_model=DeviceSettingsResponse)
+async def get_device_settings(
+    *,
+    device_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    await _check_ownership(device_id, db, current_user)
+
+    result = await db.execute(select(DeviceSettings).where(DeviceSettings.device_id == device_id))
+    settings = result.scalars().first()
+    if not settings:
+        raise HTTPException(status_code=404, detail="Device settings not found")
+
+    return settings
+
+
+# ============================================================
+# User: Update Device Settings (Owner Only)
+# ============================================================
+
+@router.put("/devices/{device_id}/settings", response_model=DeviceSettingsResponse)
+async def update_device_settings(
+    *,
+    device_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings_in: DeviceSettingsUpdate,
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    user, user_device = await _check_ownership(device_id, db, current_user)
+
+    if not user_device or not user_device.is_primary_owner:
+        raise HTTPException(status_code=403, detail="Only the owner can modify device settings")
+
+    result = await db.execute(select(DeviceSettings).where(DeviceSettings.device_id == device_id))
+    settings = result.scalars().first()
+    if not settings:
+        raise HTTPException(status_code=404, detail="Device settings not found")
+
+    update_data = settings_in.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(settings, field, value)
+
+    await db.commit()
+    await db.refresh(settings)
+
+    return settings
