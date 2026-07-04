@@ -10,12 +10,13 @@ env/
 # Databases
 postgres_data/
 
-# Planning & Instructions (Excluded from Repo)
-neon_db_init.txt
-API_DOCUMENTATION.md
+# Documentation (excluded from repo)
+*.md
+*.txt
 *.pdf
-phase-*-implementation.md
-system-design.md
+
+# Keep requirements.txt (needed for deployment)
+!requirements.txt
 
 # OS files
 .DS_Store

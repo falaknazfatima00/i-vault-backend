@@ -72,6 +72,9 @@ class DeviceStatusResponse(BaseModel):
     battery_level: Optional[int] = None
     door_status: Optional[bool] = None
     status: str
+    wifi_ssid: Optional[str] = None
+    wifi_rssi: Optional[int] = None
+    wifi_ip: Optional[str] = None
 
 
 # ---- Telemetry (ESP32) ----
@@ -134,6 +137,9 @@ class CommandConfirmRequest(BaseModel):
 
 class HeartbeatRequest(BaseModel):
     firmware_version: Optional[str] = None
+    wifi_ssid: Optional[str] = None
+    wifi_rssi: Optional[int] = None
+    wifi_ip: Optional[str] = None
 
 
 # ---- Device History & Alerts ----

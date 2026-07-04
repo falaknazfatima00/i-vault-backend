@@ -13,6 +13,9 @@ class Device(Base):
     firmware_version = Column(String(20), nullable=True)
     last_online = Column(DateTime(timezone=True), nullable=True)
     status = Column(Enum('active', 'offline', 'maintenance', name='device_status', create_type=False), default='active')
+    wifi_ssid = Column(String(100), nullable=True)
+    wifi_rssi = Column(Integer, nullable=True)
+    wifi_ip = Column(String(45), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
 
 

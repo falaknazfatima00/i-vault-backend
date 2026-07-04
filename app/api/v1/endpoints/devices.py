@@ -300,6 +300,9 @@ async def get_device_status(
         battery_level=telemetry.battery_level if telemetry else None,
         door_status=telemetry.door_status if telemetry else None,
         status=device.status,
+        wifi_ssid=device.wifi_ssid,
+        wifi_rssi=device.wifi_rssi,
+        wifi_ip=device.wifi_ip,
     )
 
 

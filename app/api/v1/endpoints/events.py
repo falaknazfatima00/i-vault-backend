@@ -109,6 +109,13 @@ async def device_heartbeat(
 ) -> Any:
     if heartbeat_in.firmware_version:
         device.firmware_version = heartbeat_in.firmware_version
+    if heartbeat_in.wifi_ssid is not None:
+        device.wifi_ssid = heartbeat_in.wifi_ssid
+    if heartbeat_in.wifi_rssi is not None:
+        device.wifi_rssi = heartbeat_in.wifi_rssi
+    if heartbeat_in.wifi_ip is not None:
+        device.wifi_ip = heartbeat_in.wifi_ip
+    device.last_online = datetime.now(timezone.utc)
     await db.commit()
     return {"status": "ok"}
 

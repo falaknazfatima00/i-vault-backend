@@ -72,6 +72,9 @@ CREATE TABLE IF NOT EXISTS devices (
     firmware_version VARCHAR(20),
     last_online TIMESTAMP WITH TIME ZONE,
     status device_status DEFAULT 'active',
+    wifi_ssid VARCHAR(100),
+    wifi_rssi INTEGER,
+    wifi_ip VARCHAR(45),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
