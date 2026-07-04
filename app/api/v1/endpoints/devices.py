@@ -371,7 +371,7 @@ async def get_device_alerts(
         select(SecurityEvent)
         .where(
             SecurityEvent.device_id == device_id,
-            SecurityEvent.event_type.in_(["tamper", "door_open", "lock_fail"]),
+            SecurityEvent.event_type.in_(["tamper", "door_open", "lock_fail", "tamper_alert", "door_opened", "failed_access"]),
         )
         .order_by(SecurityEvent.created_at.desc())
         .limit(50)

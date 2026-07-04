@@ -734,8 +734,21 @@ authApi.deleteAccount()   // DELETE /auth/me → soft delete
 - Confirmation dialog before deletion
 - Calls `DELETE /auth/me` → clears AsyncStorage → navigates to Login
 
-**5. Navigation Updates:**
-- `src/navigation/types.ts` — Added `EditProfile: undefined` and `PrivacySecurity: undefined`
+**5. `src/screens/AlertsScreen.tsx` — Complete rewrite (July 5, 2026):**
+- Fetches security events from `GET /devices/{device_id}/alerts`
+- Shows real alert types: tamper, door_open, lock_fail, failed_access
+- Each alert type has appropriate color coding:
+  - Red (#ef4444): Tamper alerts
+  - Amber (#f59e0b): Door open alerts
+  - Blue (#3b82f6): Lock failures
+  - Red (#ef4444): Failed access attempts
+- Shows relative timestamps ("2 minutes ago", "1 hour ago")
+- Shows empty state when no alerts ("No alerts - Your safe is secure")
+- Auto-refreshes every 10 seconds
+- Loading and error states handled
+
+**6. Navigation Updates:**
+- `src/navigation/types.ts` — Added `EditProfile: undefined`, `PrivacySecurity: undefined`, and `Alerts: { deviceId: string }`
 - `src/navigation/AppNavigator.tsx` — Added imports and screen registrations
 
 ### Backend Endpoints Used:
@@ -746,11 +759,13 @@ authApi.deleteAccount()   // DELETE /auth/me → soft delete
 | `/auth/me` | DELETE | Soft delete account | ✅ Exists |
 | `/devices` | GET | List user's devices | ✅ Exists |
 | `/devices/{id}/stats` | GET | Get device activity stats | ✅ Exists |
+| `/devices/{id}/alerts` | GET | Get security events for alerts | ✅ Exists (updated July 5) |
 
 ### Testing Notes:
 - Profile page tested with user102@prosteel.com — shows real email, "No device paired" message
 - Edit Profile form validates inputs and saves to backend
 - Privacy & Security shows account info and delete option
+- Alerts screen shows real security events from backend (July 5, 2026)
 - All screens follow existing dark theme + gradient card design
 
 ---
@@ -775,4 +790,5 @@ then device management, then ESP32 communication.
 
 Mobile app profile page is now wired to real backend data (July 5, 2026).
 Edit Profile and Privacy & Security screens created and functional.
+Alerts screen wired to real security events from backend (July 5, 2026).
 ```
