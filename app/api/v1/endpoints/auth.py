@@ -23,6 +23,28 @@ async def read_user_me(
     return current_user
 
 
+@router.get("/users/by-email/{email}")
+async def get_user_by_email(
+    *,
+    email: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserModel = Depends(get_current_user),
+) -> Any:
+    """Look up a registered user by email. Used for adding users to a device."""
+    result = await db.execute(select(UserModel).where(UserModel.email == email))
+    user = result.scalars().first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No user found with this email"
+        )
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "full_name": user.full_name,
+    }
+
+
 @router.post("/signup", response_model=UserSchema)
 async def create_user(
     *,

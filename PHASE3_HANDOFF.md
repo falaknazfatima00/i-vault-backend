@@ -83,11 +83,8 @@ The `docker/init.sql` defines these tables that have NO Python models yet:
 | `device_settings` | Per-device config | device_id, auto_lock_seconds, etc. |
 
 ### What's Completely Missing
-- Device pairing endpoints
-- Telemetry ingestion endpoint
-- Security events endpoint
-- Dashboard data endpoint
-- Lock control endpoints
+- Admin dashboard endpoints (Phase 5)
+- Settings screen wiring (Phase 4)
 - Backend user management endpoints (user_devices)
 - Local PIN/fingerprint user management endpoints (device_users)
 - RBAC middleware (role-based access control)
@@ -748,8 +745,24 @@ authApi.deleteAccount()   // DELETE /auth/me → soft delete
 - Loading and error states handled
 
 **6. Navigation Updates:**
-- `src/navigation/types.ts` — Added `EditProfile: undefined`, `PrivacySecurity: undefined`, and `Alerts: { deviceId: string }`
+- `src/navigation/types.ts` — Added `EditProfile: undefined`, `PrivacySecurity: undefined`, `Alerts: { deviceId: string }`, and `History: { deviceId: string }`
 - `src/navigation/AppNavigator.tsx` — Added imports and screen registrations
+
+**7. `src/screens/HistoryScreen.tsx` — Complete rewrite (July 5, 2026):**
+- Fetches events from `GET /devices/{device_id}/history` with pagination
+- Groups events by date ("Today", "Yesterday", month/day)
+- Shows real event types: unlock, lock_fail, tamper, door_open, failed_access
+- Color-coded events:
+  - Green: Unlocked
+  - Blue: Lock Failed
+  - Red: Tamper Alert, Access Failed
+  - Amber: Door Opened
+  - Gray: Door Closed
+- Shows real timestamps and user identifiers
+- Shows unlock methods (Fingerprint, PIN Code, Mobile App, etc.)
+- "Load More" button loads next 50 events using offset
+- Shows "All X events loaded" when done
+- Loading spinner, error state, empty state handled
 
 ### Backend Endpoints Used:
 | Endpoint | Method | Purpose | Status |
@@ -760,12 +773,22 @@ authApi.deleteAccount()   // DELETE /auth/me → soft delete
 | `/devices` | GET | List user's devices | ✅ Exists |
 | `/devices/{id}/stats` | GET | Get device activity stats | ✅ Exists |
 | `/devices/{id}/alerts` | GET | Get security events for alerts | ✅ Exists (updated July 5) |
+| `/devices/{id}/history` | GET | Get all events with pagination | ✅ Exists |
+| `/auth/users/by-email/{email}` | GET | Look up registered user by email | ✅ Exists (added July 5) |
+| `/devices/{id}/local-users` | GET | List local device users | ✅ Exists |
+| `/devices/{id}/local-users` | POST | Add a local user (validates email) | ✅ Exists (updated July 5) |
+| `/devices/{id}/local-users/{id}/permissions` | PUT | Update user permissions | ✅ Exists |
+| `/devices/{id}/local-users/{id}` | DELETE | Remove a local user | ✅ Exists |
 
 ### Testing Notes:
 - Profile page tested with user102@prosteel.com — shows real email, "No device paired" message
 - Edit Profile form validates inputs and saves to backend
 - Privacy & Security shows account info and delete option
 - Alerts screen shows real security events from backend (July 5, 2026)
+- Event History screen shows grouped events with pagination (July 5, 2026)
+- Users screen shows real local device users with access levels (July 5, 2026)
+- Add User screen creates local users via backend API (July 5, 2026)
+- Add User uses email-based verification with auto-fill name (July 5, 2026)
 - All screens follow existing dark theme + gradient card design
 
 ---
@@ -791,4 +814,8 @@ then device management, then ESP32 communication.
 Mobile app profile page is now wired to real backend data (July 5, 2026).
 Edit Profile and Privacy & Security screens created and functional.
 Alerts screen wired to real security events from backend (July 5, 2026).
+Event History screen wired to real events with date grouping and pagination (July 5, 2026).
+Users screen wired to real local device users with access levels and remove functionality (July 5, 2026).
+Add User screen wired to backend with User ID input, Display Name, role selection, and permissions (July 5, 2026).
+Add User now uses email-based verification with auto-fill name (July 5, 2026).
 ```

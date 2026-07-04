@@ -52,6 +52,16 @@ async def add_local_user(
                 detail="Only the device owner can add local users"
             )
 
+    # Validate that the email is registered in the users table
+    from app.models.user import User as UserModel
+    result = await db.execute(select(UserModel).where(UserModel.email == user_in.user_identifier))
+    registered_user = result.scalars().first()
+    if not registered_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This email is not registered on the app"
+        )
+
     # Check duplicate
     result = await db.execute(
         select(DeviceUser).where(
@@ -60,7 +70,7 @@ async def add_local_user(
         )
     )
     if result.scalars().first():
-        raise HTTPException(status_code=409, detail="User identifier already exists on this device")
+        raise HTTPException(status_code=409, detail="User already added to this device")
 
     permissions = user_in.permissions or {
         "can_lock_unlock": True,
