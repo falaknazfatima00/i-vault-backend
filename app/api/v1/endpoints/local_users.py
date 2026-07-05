@@ -173,7 +173,27 @@ async def remove_local_user(
     if not local_user:
         raise HTTPException(status_code=404, detail="Local user not found")
 
+    # 1. Delete device_users record (local PIN/fingerprint access)
     await db.delete(local_user)
+
+    # 2. Delete user_devices record (backend API access)
+    # Look up the user by email to find their UUID
+    from app.models.user import User as UserModel
+    result = await db.execute(
+        select(UserModel).where(UserModel.email == local_user.user_identifier)
+    )
+    registered_user = result.scalars().first()
+    if registered_user:
+        result = await db.execute(
+            select(UserDevice).where(
+                UserDevice.user_id == registered_user.id,
+                UserDevice.device_id == device_id,
+            )
+        )
+        user_device_record = result.scalars().first()
+        if user_device_record:
+            await db.delete(user_device_record)
+
     await db.commit()
 
     return {"status": "removed", "id": local_user_id}

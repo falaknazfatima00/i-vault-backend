@@ -290,6 +290,11 @@ async def get_device_status(
     )
     telemetry = result.scalars().first()
 
+    settings_result = await db.execute(
+        select(DeviceSettings).where(DeviceSettings.device_id == device_id)
+    )
+    device_settings = settings_result.scalars().first()
+
     return DeviceStatusResponse(
         device_id=device.device_id,
         device_name=device.device_name,
@@ -304,6 +309,7 @@ async def get_device_status(
         wifi_ssid=device.wifi_ssid,
         wifi_rssi=device.wifi_rssi,
         wifi_ip=device.wifi_ip,
+        temp_unit=device_settings.temp_unit if device_settings else 'C',
     )
 
 

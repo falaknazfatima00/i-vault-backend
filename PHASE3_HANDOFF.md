@@ -820,4 +820,5 @@ Add User screen wired to backend with User ID input, Display Name, role selectio
 Add User now uses email-based verification with auto-fill name (July 5, 2026).
 Multi-user access enabled with backend permission enforcement (July 5, 2026).
 Added users get API access and can see same device/alerts as owner (July 5, 2026).
+Remove user now revokes both device_users and user_devices records (July 5, 2026).
 ```

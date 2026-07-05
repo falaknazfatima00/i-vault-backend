@@ -75,6 +75,7 @@ class DeviceStatusResponse(BaseModel):
     wifi_ssid: Optional[str] = None
     wifi_rssi: Optional[int] = None
     wifi_ip: Optional[str] = None
+    temp_unit: Optional[str] = 'C'
 
 
 # ---- Telemetry (ESP32) ----
