@@ -6,7 +6,7 @@ from sqlalchemy import func as sql_func
 from datetime import datetime, timezone
 
 from app.db.session import get_db
-from app.api.deps import get_current_user, require_role, _check_ownership, generate_api_key, check_permission
+from app.api.deps import get_current_user, require_role, _check_ownership, generate_api_key, check_permission, authenticate_device
 from app.models.user import User
 from app.models.device import Device, UserDevice, DeviceSettings, DeviceCommand
 from app.models.telemetry import TelemetryLog
@@ -506,6 +506,25 @@ async def get_device_settings(
 ) -> Any:
     await _check_ownership(device_id, db, current_user)
 
+    result = await db.execute(select(DeviceSettings).where(DeviceSettings.device_id == device_id))
+    settings = result.scalars().first()
+    if not settings:
+        raise HTTPException(status_code=404, detail="Device settings not found")
+
+    return settings
+
+
+# ============================================================
+# ESP32: Get Device Settings (device API key auth)
+# ============================================================
+
+@router.get("/devices/{device_id}/settings/device", response_model=DeviceSettingsResponse)
+async def get_device_settings_for_device(
+    *,
+    device_id: str,
+    db: AsyncSession = Depends(get_db),
+    device: Device = Depends(authenticate_device),
+) -> Any:
     result = await db.execute(select(DeviceSettings).where(DeviceSettings.device_id == device_id))
     settings = result.scalars().first()
     if not settings:
