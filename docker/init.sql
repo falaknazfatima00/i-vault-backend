@@ -38,7 +38,31 @@ EXCEPTION
 END $$;
 
 DO $$ BEGIN
+    ALTER TYPE event_type ADD VALUE 'setup_step';
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    ALTER TYPE event_type ADD VALUE 'setup_complete';
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    ALTER TYPE event_type ADD VALUE 'enrollment_complete';
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
     CREATE TYPE unlock_method AS ENUM ('fingerprint', 'pin', 'key', 'app', 'app_command', 'pin_entry', 'biometrics', 'pairing_mode', 'reed_switch', 'vibration_sensor');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    ALTER TYPE unlock_method ADD VALUE 'backup_pin';
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -75,6 +99,7 @@ CREATE TABLE IF NOT EXISTS devices (
     wifi_ssid VARCHAR(100),
     wifi_rssi INTEGER,
     wifi_ip VARCHAR(45),
+    setup_complete BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -102,6 +127,8 @@ CREATE TABLE IF NOT EXISTS device_users (
     access_level VARCHAR(20) DEFAULT 'guest',
     permissions JSONB DEFAULT '{"can_lock_unlock": true, "can_view_history": true, "can_view_alerts": true, "can_manage_settings": false}',
     is_active BOOLEAN DEFAULT TRUE,
+    fingerprint_template_id INTEGER,
+    has_fingerprint BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(device_id, user_identifier)
 );
@@ -136,6 +163,7 @@ CREATE TABLE IF NOT EXISTS device_commands (
     device_id VARCHAR(50) REFERENCES devices(device_id) ON DELETE CASCADE,
     command VARCHAR(20) NOT NULL,
     pin_hash VARCHAR(64),
+    params JSONB,
     status VARCHAR(20) DEFAULT 'pending',
     issued_by UUID REFERENCES users(id),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.api.deps import authenticate_device
 from app.models.device import Device, UserDevice, DeviceCommand
 from app.models.event import SecurityEvent
-from app.schemas.device import EventRequest, PairingEventRequest, CommandResponse, CommandConfirmRequest, HeartbeatRequest
+from app.schemas.device import EventRequest, PairingEventRequest, CommandResponse, CommandConfirmRequest, HeartbeatRequest, SetupStepRequest, EnrollmentRequest
 
 router = APIRouter()
 
@@ -160,3 +160,66 @@ async def confirm_command(
     await db.commit()
 
     return {"status": "confirmed", "command_id": cmd_id}
+
+
+@router.post("/events/setup-step", status_code=200)
+async def receive_setup_step(
+    *,
+    db: AsyncSession = Depends(get_db),
+    step_in: SetupStepRequest,
+    device: Device = Depends(authenticate_device),
+) -> Any:
+    if step_in.step not in ("pin_changed", "fp_enrolled"):
+        raise HTTPException(status_code=400, detail="Invalid step. Must be 'pin_changed' or 'fp_enrolled'")
+
+    event = SecurityEvent(
+        device_id=step_in.device_id,
+        event_type="setup_step",
+        details={"step": step_in.step},
+    )
+    db.add(event)
+
+    if step_in.step == "fp_enrolled":
+        device.setup_complete = True
+        completion_event = SecurityEvent(
+            device_id=step_in.device_id,
+            event_type="setup_complete",
+            details={"message": "Device setup completed"},
+        )
+        db.add(completion_event)
+
+    await db.commit()
+    return {"status": "recorded", "step": step_in.step, "setup_complete": device.setup_complete}
+
+
+@router.post("/events/enrollment", status_code=200)
+async def receive_enrollment_event(
+    *,
+    db: AsyncSession = Depends(get_db),
+    enrollment_in: EnrollmentRequest,
+    device: Device = Depends(authenticate_device),
+) -> Any:
+    from app.models.device import DeviceUser
+
+    result = await db.execute(
+        select(DeviceUser).where(
+            DeviceUser.device_id == enrollment_in.device_id,
+            DeviceUser.user_identifier == enrollment_in.user_identifier,
+        )
+    )
+    device_user = result.scalars().first()
+
+    if device_user:
+        device_user.has_fingerprint = True
+        device_user.fingerprint_template_id = enrollment_in.finger_slot
+
+    event = SecurityEvent(
+        device_id=enrollment_in.device_id,
+        event_type="enrollment_complete",
+        user_identifier=enrollment_in.user_identifier,
+        details={"finger_slot": enrollment_in.finger_slot},
+    )
+    db.add(event)
+    await db.commit()
+
+    return {"status": "enrolled", "user_identifier": enrollment_in.user_identifier, "finger_slot": enrollment_in.finger_slot}

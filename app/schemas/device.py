@@ -76,6 +76,7 @@ class DeviceStatusResponse(BaseModel):
     wifi_rssi: Optional[int] = None
     wifi_ip: Optional[str] = None
     temp_unit: Optional[str] = 'C'
+    setup_complete: bool = False
 
 
 # ---- Telemetry (ESP32) ----
@@ -115,6 +116,7 @@ class CommandResponse(BaseModel):
     device_id: str
     command: str
     pin_hash: Optional[str] = None
+    params: Optional[Dict[str, Any]] = None
     status: str
     issued_by: Optional[str] = None
     created_at: Optional[datetime] = None
@@ -150,6 +152,8 @@ class EventLogResponse(BaseModel):
     event_type: str
     method: Optional[str] = None
     user_identifier: Optional[str] = None
+    user_display_name: Optional[str] = None
+    user_access_level: Optional[str] = None
     details: Optional[Dict[str, Any]] = None
     created_at: Optional[datetime] = None
 
@@ -203,6 +207,8 @@ class LocalUserResponse(BaseModel):
     access_level: str
     permissions: Dict[str, bool]
     is_active: bool
+    fingerprint_template_id: Optional[int] = None
+    has_fingerprint: bool = False
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -244,3 +250,22 @@ class PendingPairing(BaseModel):
     device_id: str
     api_key: str
     created_at: datetime
+
+
+# ---- Setup Steps (ESP32 reports setup progress) ----
+
+class SetupStepRequest(BaseModel):
+    device_id: str
+    step: str  # "pin_changed" or "fp_enrolled"
+
+
+class EnrollmentRequest(BaseModel):
+    device_id: str
+    user_identifier: str
+    finger_slot: int
+
+
+# ---- Enroll Fingerprint Command (owner initiates for another user) ----
+
+class EnrollFingerprintCommand(BaseModel):
+    user_identifier: str  # email of user to enroll

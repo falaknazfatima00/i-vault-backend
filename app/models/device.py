@@ -16,6 +16,7 @@ class Device(Base):
     wifi_ssid = Column(String(100), nullable=True)
     wifi_rssi = Column(Integer, nullable=True)
     wifi_ip = Column(String(45), nullable=True)
+    setup_complete = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
 
 
@@ -38,6 +39,8 @@ class DeviceUser(Base):
     access_level = Column(String(20), default='guest')  # owner, family, guest
     permissions = Column(JSONB, default={"can_lock_unlock": True, "can_view_history": True, "can_view_alerts": True, "can_manage_settings": False})
     is_active = Column(Boolean, default=True)
+    fingerprint_template_id = Column(Integer, nullable=True)
+    has_fingerprint = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
 
 
@@ -64,8 +67,9 @@ class DeviceCommand(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     device_id = Column(String(50), ForeignKey("devices.device_id", ondelete="CASCADE"), nullable=False, index=True)
-    command = Column(String(20), nullable=False)  # lock, unlock
+    command = Column(String(20), nullable=False)  # lock, unlock, enroll_fingerprint
     pin_hash = Column(String(64), nullable=True)  # SHA-256 hash for PIN verification
+    params = Column(JSONB, nullable=True)  # command-specific parameters (e.g., user_identifier for enroll)
     status = Column(String(20), default='pending')  # pending, completed, failed
     issued_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())

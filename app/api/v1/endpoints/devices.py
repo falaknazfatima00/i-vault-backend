@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from app.db.session import get_db
 from app.api.deps import get_current_user, require_role, _check_ownership, generate_api_key, check_permission, authenticate_device
 from app.models.user import User
-from app.models.device import Device, UserDevice, DeviceSettings, DeviceCommand
+from app.models.device import Device, UserDevice, DeviceSettings, DeviceCommand, DeviceUser
 from app.models.telemetry import TelemetryLog
 from app.models.event import SecurityEvent
 from app.models.audit import AuditLog
@@ -20,6 +20,7 @@ from app.schemas.device import (
     HistoryResponse, EventLogResponse, DeviceStatsResponse,
     CommandResponse, UnlockRequest,
     DeviceSettingsResponse, DeviceSettingsUpdate,
+    EnrollFingerprintCommand,
 )
 
 router = APIRouter()
@@ -310,6 +311,7 @@ async def get_device_status(
         wifi_rssi=device.wifi_rssi,
         wifi_ip=device.wifi_ip,
         temp_unit=device_settings.temp_unit if device_settings else 'C',
+        setup_complete=device.setup_complete if device.setup_complete else False,
     )
 
 
@@ -342,19 +344,36 @@ async def get_device_history(
     )
     events = result.scalars().all()
 
+    enriched_events = []
+    for e in events:
+        user_display_name = None
+        user_access_level = None
+        if e.user_identifier:
+            du_result = await db.execute(
+                select(DeviceUser).where(
+                    DeviceUser.device_id == device_id,
+                    DeviceUser.user_identifier == e.user_identifier,
+                )
+            )
+            du = du_result.scalars().first()
+            if du:
+                user_display_name = du.display_name
+                user_access_level = du.access_level
+
+        enriched_events.append(EventLogResponse(
+            id=e.id,
+            event_type=e.event_type,
+            method=e.method,
+            user_identifier=e.user_identifier,
+            user_display_name=user_display_name,
+            user_access_level=user_access_level,
+            details=e.details,
+            created_at=e.created_at,
+        ))
+
     return HistoryResponse(
         device_id=device_id,
-        events=[
-            EventLogResponse(
-                id=e.id,
-                event_type=e.event_type,
-                method=e.method,
-                user_identifier=e.user_identifier,
-                details=e.details,
-                created_at=e.created_at,
-            )
-            for e in events
-        ],
+        events=enriched_events,
         total=total,
         limit=limit,
         offset=offset,
@@ -384,17 +403,35 @@ async def get_device_alerts(
         .limit(50)
     )
     events = result.scalars().all()
-    return [
-        EventLogResponse(
+
+    enriched_events = []
+    for e in events:
+        user_display_name = None
+        user_access_level = None
+        if e.user_identifier:
+            du_result = await db.execute(
+                select(DeviceUser).where(
+                    DeviceUser.device_id == device_id,
+                    DeviceUser.user_identifier == e.user_identifier,
+                )
+            )
+            du = du_result.scalars().first()
+            if du:
+                user_display_name = du.display_name
+                user_access_level = du.access_level
+
+        enriched_events.append(EventLogResponse(
             id=e.id,
             event_type=e.event_type,
             method=e.method,
             user_identifier=e.user_identifier,
+            user_display_name=user_display_name,
+            user_access_level=user_access_level,
             details=e.details,
             created_at=e.created_at,
-        )
-        for e in events
-    ]
+        ))
+
+    return enriched_events
 
 
 # ============================================================
@@ -489,6 +526,47 @@ async def lock_device(
     command = DeviceCommand(
         device_id=device_id,
         command="lock",
+        status="pending",
+        issued_by=user.id,
+    )
+    db.add(command)
+    await db.commit()
+    await db.refresh(command)
+
+    return command
+
+
+# ============================================================
+# User: Enroll Fingerprint for Another User
+# ============================================================
+
+@router.post("/devices/{device_id}/enroll-fingerprint", response_model=CommandResponse)
+async def enroll_fingerprint_command(
+    *,
+    device_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    body: EnrollFingerprintCommand,
+) -> Any:
+    user, user_device = await _check_ownership(device_id, db, current_user)
+
+    if not user_device or not user_device.is_primary_owner:
+        raise HTTPException(status_code=403, detail="Only the owner can enroll fingerprints")
+
+    result = await db.execute(
+        select(DeviceUser).where(
+            DeviceUser.device_id == device_id,
+            DeviceUser.user_identifier == body.user_identifier,
+        )
+    )
+    device_user = result.scalars().first()
+    if not device_user:
+        raise HTTPException(status_code=404, detail="User not found on this device")
+
+    command = DeviceCommand(
+        device_id=device_id,
+        command="enroll_fingerprint",
+        params={"user_identifier": body.user_identifier},
         status="pending",
         issued_by=user.id,
     )

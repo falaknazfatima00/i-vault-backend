@@ -51,17 +51,28 @@
 - User signup: `POST /api/v1/auth/signup`
 - User login: `POST /api/v1/auth/login` (OAuth2 form-data → JWT with role)
 - User profile: `GET /api/v1/auth/me` (JWT protected)
+- User profile edit: `PUT /api/v1/auth/me` (full_name, phone only — email immutable)
+- User soft delete: `DELETE /api/v1/auth/me` (blocked if owns devices → 409)
+- User lookup by email: `GET /api/v1/auth/users/by-email/{email}`
 - Device auto-provisioning: `POST /devices/provision` (ESP32 self-registers)
 - Device pairing: `POST /devices/pair` → stores pending → `POST /events/pairing` → creates ownership
 - Device listing: `GET /devices` (user's paired devices)
-- Device status: `GET /devices/{id}` (latest telemetry)
+- Device status: `GET /devices/{id}/status` (latest telemetry + temp_unit from device_settings)
+- Device settings: `GET /devices/{id}/settings`, `PUT /devices/{id}/settings`
+- Device history: `GET /devices/{id}/history` (paginated events)
+- Device alerts: `GET /devices/{id}/alerts` (security events)
+- Device stats: `GET /devices/{id}/stats` (activity statistics)
 - Lock/Unlock: `POST /devices/{id}/unlock` (with pin_hash) → pending → ESP32 confirms
 - Command polling: `GET /devices/{id}/commands` (ESP32 polls pending commands)
 - Command confirmation: `POST /devices/{id}/commands/{cmd_id}/confirm`
 - Telemetry ingestion: `POST /telemetry` (X-Device-Key auth)
 - Security events: `POST /events` (X-Device-Key auth)
 - Pairing events: `POST /events/pairing` (no auth, rate limited)
-- Heartbeat: `POST /devices/{id}/heartbeat` (X-Device-Key auth)
+- Heartbeat: `POST /devices/{id}/heartbeat` (X-Device-Key auth, stores WiFi info)
+- Local user management: `GET/POST /devices/{id}/local-users`, `PUT .../permissions`, `DELETE .../{id}`
+- Backend user management: `GET /devices/{id}/members`, `DELETE /devices/{id}/members/{user_id}`
+- Permission enforcement: `can_lock_unlock`, `can_view_history`, `can_view_alerts`
+- Multi-user access: Added users get API access via `user_devices` record
 - Docker Compose: FastAPI + PostgreSQL 16
 - **Deployed:** HuggingFace Spaces (v2.0.0) + Neon PostgreSQL
 - **Production URL:** https://fondantdev-i-vault-backend.hf.space
@@ -384,13 +395,18 @@ VALUES (
 | `/auth/signup` | POST | ✅ Exists | No changes (regular user signup) |
 | `/auth/login` | POST | ✅ Exists | Include role in JWT payload |
 | `/auth/me` | GET | ✅ Exists | Include role + is_active in response |
+| `/auth/me` | PUT | ✅ Exists | Update full_name, phone (email immutable) |
+| `/auth/me` | DELETE | ✅ Exists | Soft delete account (blocked if owns devices) |
+| `/auth/users/by-email/{email}` | GET | ✅ Exists | Look up registered user by email |
 
 ### Device Management (new)
 | Endpoint | Method | Auth | Purpose |
 |----------|--------|------|---------|
 | `/devices` | GET | JWT (owner/user) | List user's devices |
 | `/devices/{id}` | GET | JWT (owner/user) | Device details (super_admin/admin also via fleet endpoint) |
-| `/devices/{id}/status` | GET | JWT (owner/user) | Lock state + sensors |
+| `/devices/{id}/status` | GET | JWT (owner/user) | Lock state + sensors + temp_unit |
+| `/devices/{id}/settings` | GET | JWT (owner/user) | Device settings (auto_lock, temp_unit, etc.) |
+| `/devices/{id}/settings` | PUT | JWT (owner/user) | Update device settings |
 | `/devices/{id}/history` | GET | JWT (owner/user) | Paginated event history |
 | `/devices/{id}/alerts` | GET | JWT (owner/user) | Security alerts |
 | `/devices/{id}/stats` | GET | JWT (owner/user) | Activity stats |
@@ -789,6 +805,10 @@ authApi.deleteAccount()   // DELETE /auth/me → soft delete
 - Users screen shows real local device users with access levels (July 5, 2026)
 - Add User screen creates local users via backend API (July 5, 2026)
 - Add User uses email-based verification with auto-fill name (July 5, 2026)
+- Devices screen shows real paired devices from API (July 5, 2026)
+- Dashboard temperature unit correctly converts C/F (July 5, 2026)
+- Firmware Update screen shows real firmware version (July 5, 2026)
+- About screen updated with i-Vault branding and legal document links (July 5, 2026)
 - All screens follow existing dark theme + gradient card design
 
 ---
@@ -821,4 +841,10 @@ Add User now uses email-based verification with auto-fill name (July 5, 2026).
 Multi-user access enabled with backend permission enforcement (July 5, 2026).
 Added users get API access and can see same device/alerts as owner (July 5, 2026).
 Remove user now revokes both device_users and user_devices records (July 5, 2026).
+Temperature unit fix — dashboard correctly converts C/F based on device_settings (July 5, 2026).
+Devices screen wired to real paired devices from API — no dummy data (July 5, 2026).
+Firmware Update screen shows real firmware version from backend (July 5, 2026).
+Privacy Policy and Terms of Service created with US compliance (July 5, 2026).
+About screen updated with i-Vault branding and legal document links (July 5, 2026).
+Date & Time button commented out in Settings screen (July 5, 2026).
 ```
